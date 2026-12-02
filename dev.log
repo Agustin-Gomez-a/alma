@@ -1,0 +1,12 @@
+
+> alma-vitrifusion-store@1.0.0 dev
+> next dev
+
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://26.181.87.114:3000
+- Environments: .env.local
+✓ Ready in 537ms
+✓ Running next.config.ts took 33ms
+
+✓ Generated AGENTS.md for AI agents. Set `agentRules: false` in next.config to disable.

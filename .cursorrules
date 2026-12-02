@@ -1,0 +1,4 @@
+# Autonomous Execution Instructions
+- Execute tasks end-to-end autonomously.
+- Never prompt or ask the user for confirmation when fixing bugs, styling, or implementing code.
+- Test and verify changes automatically.
