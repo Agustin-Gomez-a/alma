@@ -3,11 +3,15 @@
 import type { ComponentType } from "react";
 import {
   UilAngleDown,
+  UilArrowLeft,
   UilArrowRight,
   UilBars,
   UilBox,
+  UilCheck,
   UilCheckCircle,
+  UilCopy,
   UilDiamond,
+  UilExpandArrowsAlt,
   UilFire,
   UilInstagram,
   UilLamp,
@@ -17,7 +21,10 @@ import {
   UilPlus,
   UilReceipt,
   UilRedo,
+  UilSearchMinus,
+  UilSearchPlus,
   UilSetting,
+  UilShareAlt,
   UilShieldCheck,
   UilShoppingBag,
   UilSignout,
@@ -71,3 +78,10 @@ export const SunIcon = wrapUnicon(UilSun, 22);
 export const LampIcon = wrapUnicon(UilLamp, 22);
 export const LayersIcon = wrapUnicon(UilLayerGroup, 22);
 export const DiamondIcon = wrapUnicon(UilDiamond, 22);
+export const ArrowLeftIcon = wrapUnicon(UilArrowLeft, 18);
+export const ZoomInIcon = wrapUnicon(UilSearchPlus, 18);
+export const ZoomOutIcon = wrapUnicon(UilSearchMinus, 18);
+export const ExpandIcon = wrapUnicon(UilExpandArrowsAlt, 18);
+export const ShareIcon = wrapUnicon(UilShareAlt, 18);
+export const CopyIcon = wrapUnicon(UilCopy, 16);
+export const CheckIcon = wrapUnicon(UilCheck, 16);

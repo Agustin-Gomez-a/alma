@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -779,14 +780,18 @@ export default function Storefront({
 
                 return (
                   <article className="product-card" key={product.id}>
-                    <div className="product-image-wrap">
+                    <Link href={`/producto/${product.slug}`} className="product-image-wrap" style={{ display: "block" }}>
                       <ProductImage product={product} />
                       <span className="product-tag">{product.category}</span>
-                    </div>
+                    </Link>
 
                     <div className="product-info">
                       <div>
-                        <h3 className="product-name">{product.title}</h3>
+                        <h3 className="product-name">
+                          <Link href={`/producto/${product.slug}`} className="product-name-link">
+                            {product.title}
+                          </Link>
+                        </h3>
                         {product.subtitle && <p className="product-subtitle">{product.subtitle}</p>}
                         {product.description && <p className="product-description">{product.description}</p>}
                       </div>
@@ -796,9 +801,9 @@ export default function Storefront({
                     </div>
 
                     <div className="product-actions">
-                      <span className="stock-note">
-                        {product.stock > 0 ? `${product.stock} disponibles` : "Hecho por encargo"}
-                      </span>
+                      <Link href={`/producto/${product.slug}`} className="text-link" style={{ fontSize: 13, fontWeight: 600 }}>
+                        Ver detalle
+                      </Link>
                       <button
                         className="button button-small button-primary"
                         type="button"
