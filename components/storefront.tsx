@@ -19,6 +19,7 @@ import {
   LayersIcon,
   MenuIcon,
   MinusIcon,
+  PaletteIcon,
   PlusIcon,
   RefreshIcon,
   ShieldIcon,
@@ -29,6 +30,7 @@ import {
   WhatsAppIcon,
 } from "@/components/icons";
 import { normalizeWhatsAppNumber, peso } from "@/lib/format";
+import { triggerFlyToCart } from "@/lib/fly-to-cart";
 import { DEFAULT_VITRO_PRODUCTS } from "@/lib/sample-products";
 import type { Product, StoreSettings } from "@/lib/types";
 
@@ -70,6 +72,47 @@ function mergeCatalogWithSamples(dbProducts: Product[]) {
   const supplemental = DEFAULT_VITRO_PRODUCTS.filter((p) => !dbSlugs.has(p.slug));
   return [...dbProducts, ...supplemental];
 }
+
+const SOUVENIR_PALETTES = [
+  {
+    id: "ambar",
+    name: "Ámbar & Óxido",
+    subtitle: "Cálido clásico",
+    dot: "linear-gradient(135deg, #D97706 0%, #B9472A 100%)",
+    glow: "radial-gradient(circle, rgba(217, 119, 6, 0.55) 0%, rgba(185, 71, 42, 0.3) 50%, transparent 75%)",
+    filter: "sepia(0.18) saturate(1.28) contrast(1.04)",
+  },
+  {
+    id: "esmeralda",
+    name: "Esmeralda & Bosque",
+    subtitle: "Verde profundo",
+    dot: "linear-gradient(135deg, #10B981 0%, #1B4D3E 100%)",
+    glow: "radial-gradient(circle, rgba(16, 185, 129, 0.5) 0%, rgba(27, 77, 62, 0.35) 50%, transparent 75%)",
+    filter: "hue-rotate(115deg) saturate(1.18) brightness(0.98)",
+  },
+  {
+    id: "cristal",
+    name: "Cristal & Dorado",
+    subtitle: "Ideal casamientos",
+    dot: "linear-gradient(135deg, #FDE68A 0%, #C49129 100%)",
+    glow: "radial-gradient(circle, rgba(253, 230, 138, 0.55) 0%, rgba(196, 145, 41, 0.32) 50%, transparent 75%)",
+    filter: "saturate(0.85) brightness(1.12) contrast(1.06)",
+  },
+  {
+    id: "turquesa",
+    name: "Turquesa & Mar",
+    subtitle: "Fresco y moderno",
+    dot: "linear-gradient(135deg, #06B6D4 0%, #1E40AF 100%)",
+    glow: "radial-gradient(circle, rgba(6, 182, 212, 0.52) 0%, rgba(30, 64, 175, 0.34) 50%, transparent 75%)",
+    filter: "hue-rotate(175deg) saturate(1.22) brightness(1.02)",
+  },
+] as const;
+
+const SOUVENIR_OCCASIONS = [
+  "Casamiento",
+  "15 Años / Bautismo",
+  "Regalo Empresarial",
+] as const;
 
 const SPECIALTY_OPTIONS = [
   { name: "Porta Sahumerios", Icon: FlameIcon, desc: "Varillas, conos y palo santo con caída limpia" },
@@ -131,16 +174,22 @@ export default function Storefront({
   databaseMessage,
 }: Props) {
   const mainRef = useRef<HTMLElement>(null);
+  const heroFrameRef = useRef<HTMLDivElement>(null);
+  const customStageRef = useRef<HTMLDivElement>(null);
+  const cartButtonRef = useRef<HTMLButtonElement>(null);
+  const [selectedPaletteId, setSelectedPaletteId] = useState<string>(SOUVENIR_PALETTES[0].id);
+  const [selectedOccasion, setSelectedOccasion] = useState<string>(SOUVENIR_OCCASIONS[0]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todas");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  // Pantalla de carga inicial de 3 segundos exactos y botón para recargar
+  // Pantalla de carga "El Horno a 800°C" (3 segundos para apreciar cada etapa)
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [loaderRunId, setLoaderRunId] = useState(1);
   const [loaderProgress, setLoaderProgress] = useState(0);
+  const loaderDuration = 3000;
 
   const settings = initialSettings || FALLBACK_SETTINGS;
   const allProducts = useMemo(() => mergeCatalogWithSamples(initialProducts), [initialProducts]);
@@ -153,23 +202,22 @@ export default function Storefront({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const cart = useCart();
 
-  // Temporizador exacto de 3 segundos (3000ms) para la pantalla de carga
+  // Temporizador de 3 segundos (3000ms) para apreciar "El Horno a 800°C"
   useEffect(() => {
     if (!isPageLoading) return;
     setLoaderProgress(0);
     const startedAt = Date.now();
-    const duration = 3000;
 
     const interval = window.setInterval(() => {
       const elapsed = Date.now() - startedAt;
-      const pct = Math.min(100, Math.round((elapsed / duration) * 100));
+      const pct = Math.min(100, Math.round((elapsed / loaderDuration) * 100));
       setLoaderProgress(pct);
-    }, 60);
+    }, 30);
 
     const timer = window.setTimeout(() => {
       setLoaderProgress(100);
       setIsPageLoading(false);
-    }, duration);
+    }, loaderDuration);
 
     return () => {
       window.clearInterval(interval);
@@ -268,7 +316,48 @@ export default function Storefront({
         });
       });
 
-      // Proceso artesanal a 800°C
+      // Proceso artesanal a 800°C + Scrollytelling Térmico
+      gsap.to(".process-progress-fill", {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#proceso",
+          start: "top 68%",
+          end: "bottom 75%",
+          scrub: 0.4,
+        },
+      });
+
+      gsap.fromTo(
+        ".process-thermal-furnace",
+        { opacity: 0 },
+        {
+          opacity: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#proceso",
+            start: "top 62%",
+            end: "center 50%",
+            scrub: 0.5,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        ".process-thermal-cooled",
+        { opacity: 0 },
+        {
+          opacity: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#proceso",
+            start: "center 46%",
+            end: "bottom 70%",
+            scrub: 0.5,
+          },
+        }
+      );
+
       gsap.from(".process-card", {
         y: 36,
         opacity: 0,
@@ -342,6 +431,51 @@ export default function Storefront({
     return () => ctx.revert();
   }, [products, category, query, isPageLoading]);
 
+  function handleHeroMouseMove(event: React.MouseEvent<HTMLDivElement>) {
+    if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
+    const el = heroFrameRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const xPct = (event.clientX - rect.left) / rect.width;
+    const yPct = (event.clientY - rect.top) / rect.height;
+    const rotateY = (xPct - 0.5) * 10;
+    const rotateX = (0.5 - yPct) * 10;
+    el.style.setProperty("--tilt-x", `${rotateX.toFixed(2)}deg`);
+    el.style.setProperty("--tilt-y", `${rotateY.toFixed(2)}deg`);
+    el.style.setProperty("--glare-x", `${(xPct * 100).toFixed(1)}%`);
+    el.style.setProperty("--glare-y", `${(yPct * 100).toFixed(1)}%`);
+    el.style.setProperty("--glare-opacity", "1");
+  }
+
+  function handleHeroMouseLeave() {
+    const el = heroFrameRef.current;
+    if (!el) return;
+    el.style.setProperty("--tilt-x", "0deg");
+    el.style.setProperty("--tilt-y", "0deg");
+    el.style.setProperty("--glare-opacity", "0");
+  }
+
+  function handleCustomMouseMove(event: React.MouseEvent<HTMLDivElement>) {
+    if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
+    const el = customStageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const xPct = (event.clientX - rect.left) / rect.width;
+    const yPct = (event.clientY - rect.top) / rect.height;
+    el.style.setProperty("--custom-tilt-x", `${((0.5 - yPct) * 11).toFixed(2)}deg`);
+    el.style.setProperty("--custom-tilt-y", `${((xPct - 0.5) * 11).toFixed(2)}deg`);
+  }
+
+  function handleCustomMouseLeave() {
+    const el = customStageRef.current;
+    if (!el) return;
+    el.style.setProperty("--custom-tilt-x", "0deg");
+    el.style.setProperty("--custom-tilt-y", "0deg");
+  }
+
+  const activePalette = SOUVENIR_PALETTES.find((p) => p.id === selectedPaletteId) ?? SOUVENIR_PALETTES[0];
+  const customWhatsAppMsg = `Hola ALMA! Me interesa pedir presupuesto de souvenirs/piezas en tonos ${activePalette.name} para un ${selectedOccasion}.`;
+
   function triggerPageLoad() {
     setMenuOpen(false);
     setCartOpen(false);
@@ -350,6 +484,14 @@ export default function Storefront({
     window.scrollTo({ top: 0, behavior: "smooth" });
     void refreshProducts();
   }
+
+  const kilnTemp = Math.round(20 + (loaderProgress / 100) * 780);
+  const kilnStageText =
+    kilnTemp < 250
+      ? "Cortando láminas de cristal..."
+      : kilnTemp < 550
+        ? "Fundiendo pigmentos y óxidos..."
+        : "Alcanzando punto de fusión (800°C)...";
 
   useEffect(() => {
     if (!menuOpen && !cartOpen) return;
@@ -490,35 +632,66 @@ export default function Storefront({
       {/* Barra de progreso de scroll GSAP */}
       <div className="scroll-progress-bar" aria-hidden="true" />
 
-      {/* Pantalla de carga de página (3 segundos) */}
+      {/* Pantalla de carga "El Horno a 800°C" */}
       <div
         className={`page-loader ${!isPageLoading ? "is-leaving" : ""}`}
         role="status"
         aria-live="polite"
         aria-hidden={!isPageLoading}
       >
-        <div className="page-loader-card">
-          <img
-            src="/images/alma-logo.png?v=3"
-            alt="ALMA - Objetos de Vidrio"
-            className="page-loader-logo"
-          />
-          <p className="page-loader-title">
-            <SpinnerIcon width="17" height="17" className="spin-icon" />
-            <span>Preparando taller de vitrofusión</span>
-          </p>
-          <div className="page-loader-bar" aria-hidden="true">
-            <div key={loaderRunId} className="page-loader-fill" />
+        <div className="ambient-particles" aria-hidden="true">
+          <span className="ambient-particle kiln-ember p1" />
+          <span className="ambient-particle kiln-ember p2" />
+          <span className="ambient-particle kiln-ember p3" />
+          <span className="ambient-particle kiln-ember p4" />
+          <span className="ambient-particle kiln-ember p5" />
+          <span className="ambient-particle kiln-ember p6" />
+        </div>
+
+        <button
+          type="button"
+          className="page-loader-skip-corner"
+          onClick={() => setIsPageLoading(false)}
+        >
+          Omitir
+        </button>
+
+        <div className="kiln-card">
+          <div className="kiln-logo-wrap">
+            <div
+              className="kiln-liquid-glow"
+              style={{
+                opacity: 0.25 + (loaderProgress / 100) * 0.75,
+                transform: `scale(${0.7 + (loaderProgress / 100) * 0.45})`,
+              }}
+              aria-hidden="true"
+            />
+            <img
+              src="/images/alma-logo.png?v=3"
+              alt="ALMA - Objetos de Vidrio"
+              className="kiln-logo-img"
+              style={{
+                filter: `blur(${Math.max(0, 10 - (loaderProgress / 100) * 10).toFixed(1)}px) contrast(${(1.35 - (loaderProgress / 100) * 0.35).toFixed(2)})`,
+                opacity: 0.45 + (loaderProgress / 100) * 0.55,
+                transform: `scale(${(0.92 + (loaderProgress / 100) * 0.08).toFixed(3)})`,
+              }}
+            />
+            {loaderProgress >= 95 && <div className="kiln-logo-sheen" aria-hidden="true" />}
           </div>
-          <div className="page-loader-meta">
-            <span>Cargando catálogo ({loaderProgress}%)</span>
-            <button
-              type="button"
-              className="page-loader-skip"
-              onClick={() => setIsPageLoading(false)}
-            >
-              Omitir
-            </button>
+
+          <div className="kiln-temp-row">
+            <FlameIcon width="18" height="18" style={{ color: "#F97316" }} />
+            <span className="kiln-temp">{kilnTemp}°C</span>
+          </div>
+
+          <p className="kiln-stage-text">{kilnStageText}</p>
+
+          <div className="kiln-bar" aria-hidden="true">
+            <div
+              key={loaderRunId}
+              className="kiln-bar-fill"
+              style={{ animationDuration: `${loaderDuration}ms` }}
+            />
           </div>
         </div>
       </div>
@@ -580,6 +753,7 @@ export default function Storefront({
             </a>
 
             <button
+              ref={cartButtonRef}
               className="icon-button"
               type="button"
               aria-label={`Abrir carrito, ${cart.count} piezas`}
@@ -609,6 +783,14 @@ export default function Storefront({
       <section className="hero-wrapper" id="inicio">
         <div className="hero-glow-orb hero-glow-1" aria-hidden="true" />
         <div className="hero-glow-orb hero-glow-2" aria-hidden="true" />
+        <div className="ambient-particles" aria-hidden="true">
+          <span className="ambient-particle p1" />
+          <span className="ambient-particle p2" />
+          <span className="ambient-particle p3" />
+          <span className="ambient-particle p4" />
+          <span className="ambient-particle p5" />
+          <span className="ambient-particle p6" />
+        </div>
 
         <div className="container hero">
           <div className="hero-copy">
@@ -643,7 +825,7 @@ export default function Storefront({
             </div>
 
             <div className="hero-actions gsap-hero-item">
-              <a className="button button-primary" href="#piezas">
+              <a className="button button-primary btn-shimmer" href="#piezas">
                 Ver Catálogo de Piezas <ArrowIcon width="17" height="17" />
               </a>
               <a
@@ -658,14 +840,20 @@ export default function Storefront({
             </div>
           </div>
 
-          {/* Visual Hero con marcos y badges flotantes */}
+          {/* Visual Hero con marcos, Tilt 3D y reflejo de luz cálida */}
           <div className="hero-visual-wrapper gsap-hero-visual">
-            <div className="hero-visual-frame">
+            <div
+              ref={heroFrameRef}
+              className="hero-visual-frame hero-tilt-frame"
+              onMouseMove={handleHeroMouseMove}
+              onMouseLeave={handleHeroMouseLeave}
+            >
               <img
                 src="/images/alma-hero.png"
                 alt="Pieza escultórica de vitrofusión en tonos óxido, ámbar y esmeralda"
                 fetchPriority="high"
               />
+              <div className="hero-glare" aria-hidden="true" />
             </div>
 
             {/* Selector de paleta de color vitral flotante */}
@@ -808,7 +996,10 @@ export default function Storefront({
                         className="button button-small button-primary"
                         type="button"
                         disabled={!canAdd || !hasRoom}
-                        onClick={() => cart.add(product.id)}
+                        onClick={(event) => {
+                          triggerFlyToCart(event.currentTarget, cartButtonRef.current);
+                          cart.add(product.id);
+                        }}
                       >
                         {hasRoom ? "Sumar al carrito" : "En el carrito"}
                         <PlusIcon width="15" height="15" />
@@ -844,8 +1035,10 @@ export default function Storefront({
       {/* =========================================================================
           EL PROCESO ARTESANAL A 800°C (Timeline con animación)
           ========================================================================= */}
-      <section className="section section-soft" id="proceso">
-        <div className="container">
+      <section className="section section-soft process-section-thermal" id="proceso">
+        <div className="process-thermal-bg process-thermal-furnace" aria-hidden="true" />
+        <div className="process-thermal-bg process-thermal-cooled" aria-hidden="true" />
+        <div className="container" style={{ position: "relative", zIndex: 1 }}>
           <div className="section-head gsap-section-head">
             <div>
               <span className="section-tag">El Arte del Fuego</span>
@@ -856,7 +1049,11 @@ export default function Storefront({
             </p>
           </div>
 
-          <div className="process-grid">
+          <div className="process-grid-wrap">
+            <div className="process-progress-track" aria-hidden="true">
+              <div className="process-progress-fill" />
+            </div>
+            <div className="process-grid">
             <div className="process-card">
               <span className="process-num">01</span>
               <h3 className="process-title">Corte & Pulido</h3>
@@ -889,27 +1086,101 @@ export default function Storefront({
               </p>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
       {/* =========================================================================
-          BANNER DE ENCARGOS PERSONALIZADOS & SOUVENIRS
+          BANNER DE ENCARGOS PERSONALIZADOS & SOUVENIRS (2 COLUMNAS + CONFIGURADOR)
           ========================================================================= */}
       <section className="container" id="personalizados" style={{ paddingBlock: 40 }}>
         <div className="custom-order-banner">
-          <div className="custom-order-content">
-            <span className="custom-order-tag">Pedidos a medida & Souvenirs</span>
-            <h2 className="custom-order-title">
-              ¿Buscás una pieza en colores específicos o souvenirs para un evento?
-            </h2>
-            <p className="custom-order-text">
-              Realizamos porta sahumerios, ceniceros y portavelas personalizados para casamientos, cumpleaños de 15, bautismos o regalos de fin de año. 
-              Elegís el formato, los tonos y la cantidad.
-            </p>
+          <div className="custom-order-grid">
+            <div className="custom-order-copy">
+              <span className="custom-order-tag">Pedidos a medida & Souvenirs</span>
+              <h2 className="custom-order-title">
+                ¿Buscás una pieza en colores específicos o souvenirs para un evento?
+              </h2>
+              <p className="custom-order-text">
+                Realizamos porta sahumerios, ceniceros y portavelas personalizados para casamientos, cumpleaños de 15, bautismos o regalos de fin de año.
+                Probá combinaciones en vivo y pedí tu presupuesto directo.
+              </p>
+
+              <div className="custom-badges-row">
+                <span className="custom-glass-badge">
+                  <PaletteIcon width="14" height="14" /> Colores a elección
+                </span>
+                <span className="custom-glass-badge">
+                  <SparklesIcon width="14" height="14" /> Packaging para eventos
+                </span>
+                <span className="custom-glass-badge">
+                  <TruckIcon width="14" height="14" /> Envíos protegidos
+                </span>
+              </div>
+            </div>
+
+            <div className="custom-order-configurator">
+              <div className="custom-ambient-glow" style={{ background: activePalette.glow }} aria-hidden="true" />
+              <div
+                ref={customStageRef}
+                className="custom-preview-stage"
+                onMouseMove={handleCustomMouseMove}
+                onMouseLeave={handleCustomMouseLeave}
+              >
+                <img
+                  src="/images/pieza-referencia-plato.png"
+                  alt={`Muestra de vitrofusión en tonos ${activePalette.name}`}
+                  className="custom-preview-img"
+                  style={{ filter: activePalette.filter }}
+                />
+                <span className="custom-preview-pill">
+                  {activePalette.name} · {selectedOccasion}
+                </span>
+              </div>
+
+              <div className="custom-controls-box">
+                <div className="custom-control-group">
+                  <span className="custom-control-label">1. Elegí una paleta de vidrio:</span>
+                  <div className="custom-palette-row" role="group" aria-label="Paletas de vidrio">
+                    {SOUVENIR_PALETTES.map((pal) => (
+                      <button
+                        key={pal.id}
+                        type="button"
+                        className={`custom-palette-btn ${selectedPaletteId === pal.id ? "is-active" : ""}`}
+                        onClick={() => setSelectedPaletteId(pal.id)}
+                        aria-pressed={selectedPaletteId === pal.id}
+                        title={`${pal.name} (${pal.subtitle})`}
+                      >
+                        <span className="custom-palette-dot" style={{ background: pal.dot }} />
+                        <span>{pal.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="custom-control-group">
+                  <span className="custom-control-label">2. Ocasión del evento:</span>
+                  <div className="custom-occasion-row" role="group" aria-label="Ocasión">
+                    {SOUVENIR_OCCASIONS.map((occ) => (
+                      <button
+                        key={occ}
+                        type="button"
+                        className={`custom-occasion-btn ${selectedOccasion === occ ? "is-active" : ""}`}
+                        onClick={() => setSelectedOccasion(occ)}
+                        aria-pressed={selectedOccasion === occ}
+                      >
+                        {occ}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="custom-order-actions">
               <a
-                className="button button-whatsapp"
-                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hola ALMA! Me gustaría consultar por un pedido personalizado / souvenirs en vitrofusión.")}`}
+                className="button button-whatsapp btn-shimmer"
+                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(customWhatsAppMsg)}`}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -918,7 +1189,7 @@ export default function Storefront({
               </a>
               <a
                 className="button"
-                style={{ borderColor: "#FFFFFF", color: "#FFFFFF" }}
+                style={{ borderColor: "rgba(255,255,255,0.45)", color: "#FFFFFF" }}
                 href="#piezas"
               >
                 Ver modelos disponibles

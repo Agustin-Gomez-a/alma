@@ -16,13 +16,14 @@ import {
   PlusIcon,
   ShareIcon,
   ShieldIcon,
-  SparklesIcon,
+  SunIcon,
   TruckIcon,
   WhatsAppIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "@/components/icons";
 import { normalizeWhatsAppNumber, peso } from "@/lib/format";
+import { triggerFlyToCart } from "@/lib/fly-to-cart";
 import type { Product, StoreSettings } from "@/lib/types";
 
 type Props = {
@@ -59,6 +60,8 @@ export default function ProductDetail({ product, relatedProducts, allProducts, s
   const [qty, setQty] = useState(1);
   const [copiedLink, setCopiedLink] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
+  const [lightMode, setLightMode] = useState<"day" | "candle">("day");
+  const cartButtonRef = useRef<HTMLButtonElement>(null);
 
   // Estado de Zoom estilo MercadoLibre (Lupa en hover + panel lateral)
   const imageWrapRef = useRef<HTMLDivElement>(null);
@@ -111,14 +114,15 @@ export default function ProductDetail({ product, relatedProducts, allProducts, s
     setLightboxOpen(true);
   }
 
-  function handleAddToCart() {
+  function handleAddToCart(e: MouseEvent<HTMLButtonElement>) {
     if (!canAdd) return;
+    triggerFlyToCart(e.currentTarget, cartButtonRef.current);
     const countToAdd = Math.min(qty, remainingStock);
     for (let i = 0; i < countToAdd; i++) {
       cart.add(product.id);
     }
     setAddedNotice(true);
-    setCartOpen(true);
+    window.setTimeout(() => setCartOpen(true), 460);
     window.setTimeout(() => setAddedNotice(false), 2600);
   }
 
@@ -247,6 +251,7 @@ export default function ProductDetail({ product, relatedProducts, allProducts, s
               <span>Consultar</span>
             </a>
             <button
+              ref={cartButtonRef}
               className="icon-button"
               type="button"
               aria-label={`Abrir carrito, ${cart.count} piezas`}
@@ -282,9 +287,28 @@ export default function ProductDetail({ product, relatedProducts, allProducts, s
             </div>
 
             <div className="pdp-stage-wrap">
+              <div className="pdp-light-toggle" role="group" aria-label="Simulador de iluminación">
+                <button
+                  type="button"
+                  className={`pdp-light-btn ${lightMode === "day" ? "is-active" : ""}`}
+                  onClick={() => setLightMode("day")}
+                >
+                  <SunIcon width="15" height="15" />
+                  <span>Luz Natural (Día)</span>
+                </button>
+                <button
+                  type="button"
+                  className={`pdp-light-btn ${lightMode === "candle" ? "is-active is-candle" : ""}`}
+                  onClick={() => setLightMode("candle")}
+                >
+                  <FlameIcon width="15" height="15" />
+                  <span>Luz Cálida / Vela (Noche)</span>
+                </button>
+              </div>
+
               <div
                 ref={imageWrapRef}
-                className="pdp-image-stage"
+                className={`pdp-image-stage ${lightMode === "candle" ? "is-candle-mode" : ""}`}
                 onMouseEnter={() => setHoverZoomActive(true)}
                 onMouseLeave={() => setHoverZoomActive(false)}
                 onMouseMove={handleMouseMove}
@@ -299,6 +323,7 @@ export default function ProductDetail({ product, relatedProducts, allProducts, s
                   }
                 }}
               >
+                {lightMode === "candle" && <div className="pdp-candle-halo" aria-hidden="true" />}
                 <img src={mainImage} alt={`${product.title}, pieza de vitrofusión`} className="pdp-main-image" />
 
                 {hoverZoomActive && (
